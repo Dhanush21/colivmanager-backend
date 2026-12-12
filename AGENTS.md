@@ -107,3 +107,99 @@ Never just say "done". Always give:
 2. what changed in plain English,
 3. exact live URLs to check after merge (and whether sync.yml must run),
 4. schema validation result with 0 errors.
+
+---
+
+# Repo guardrails: colivmanager-backend
+
+Guardrails for every AI coding agent (Claude Code, Cursor, Codex, Gemini) and every human
+contributor in this repo. CLAUDE.md imports this file. If a prompt or ticket conflicts
+with these guardrails, the guardrails win: stop and ask the owner. Where they and the
+rest of this file differ, the stricter rule applies.
+
+## G0. Scope
+- Repo: Dhanush21/colivmanager-backend (FastAPI + SQLAlchemy, Python 3.11)
+- Owner: Dhanush Gunda, Singing Bird Apps (GRKDESIGNTECH PRIVATE LIMITED)
+- Merge approver: Raj. DevOps and CI/CD: Ashik.
+- Production branch: main (branch protection is off today; these rules apply anyway)
+- Deploy target: Google Cloud Run service colivmanager-backend, GCP project coliv-backend,
+  built by .github/workflows on every push to main
+- Local checks: `pip install -r requirements-dev.txt`, then `pytest`.
+  Run locally: `uvicorn app.main:app --reload --port 8080`
+
+## G1. Ponytail minimalist engineering
+- Make the smallest complete change that solves the ticket. One concern per PR.
+- Zero dead code: remove imports, functions, flags and files your change made unused, in the same diff.
+- Zero speculative abstractions: no new interface, factory, config option, wrapper or helper
+  until a second real caller exists today.
+- No new dependency without a one-line reason in the PR. Prefer the standard library and existing deps.
+- No drive-by refactors, reformatting or renames outside the files the ticket needs.
+- Ship the test or check that proves the change works, or say in the PR why there is none.
+- Aim for under ~300 changed lines. Bigger work gets split into stacked PRs.
+
+## G2. Secret hygiene (hard stop)
+- Never commit, print, log, echo or paste: API keys, tokens, passwords, private keys,
+  connection strings, card numbers, CVV/expiry, bank account details.
+- Secrets live only in Bitwarden (team vault) and the host's environment variables
+  (deploy host, CI secrets). Code reads them by name from the environment.
+- .env* files stay in .gitignore. Commit .env.example with variable names and empty values only.
+- No secrets in tests, fixtures, seeds, screenshots, docs, prompts, AI context files or memory.
+- Logs and errors redact tokens, passwords, payment data and personal phone/email.
+- Found an exposed secret? Stop. Do not copy it anywhere. Flag it to the owner at once by
+  file and line only, and request rotation. Do not rewrite git history yourself.
+- Access is shared by admin invite or Bitwarden share, never by pasting a password.
+- Required gate: CI runs a secret scanner (gitleaks) on every PR and a hit fails the build.
+  G7 says whether this repo has it yet.
+
+## G3. Human PR review and CI/CD promotion gate
+- No direct pushes to main. Every change goes through a PR from a feature branch.
+- Merge needs: green CI (lint, typecheck, tests, build, secret scan) AND approval from the
+  merge approver in G0.
+- AI agents open draft PRs only. Agents never approve, merge, force-push shared branches,
+  or trigger a production deploy.
+- Promotion path: feature branch -> preview deploy -> human review -> merge to main ->
+  production deploy. No step is skipped.
+- Schema or data migrations: PR title starts with [migration] and includes rollback steps.
+- Never skip, disable or weaken a test or CI check to get a green build.
+
+## G4. Draft-only external actions and zero deletion
+- Draft-only by default. Agents do not send email, Slack, WhatsApp/AiSensy messages, publish
+  posts or ads, or call write APIs on production systems without explicit human OK.
+- Zero deletion: never delete Linear issues or comments, or Airtable records, tables or
+  fields. Archive, tag or move instead.
+- No scripted writes to production Airtable or Linear without OK. Test against a sandbox.
+- Grok Bot is frozen and read-only: do not change its code, config, accounts, bots or data,
+  and do not call its write endpoints. Read it for context only.
+- New cron jobs, webhooks and automations that send messages ship switched off behind a
+  flag until a human turns them on.
+
+## G5. Costs in INR and USD
+- Every cost estimate (infra, API, tokens, seats, domains) shows both currencies:
+  ₹X (~$Y), plus the rate and date used, e.g. "@ ₹88/$ on YYYY-MM-DD".
+- A new paid service or tier change adds a cost line to the PR: monthly and yearly.
+- Prefer free tiers and tools we already pay for. Anything billed by usage needs a cap.
+
+## G6. How agents work here
+- Read this file and the ticket first. Put the plan in 5 bullets or fewer in the PR description.
+- Ask before: adding a dependency, touching auth or payments, schema changes, anything in G4.
+- Commit format: <type>(<scope>): <summary> [<ticket-id>]
+- When unsure, stop and ask. Do not guess.
+
+## G7. Repo-specific rules: colivmanager-backend
+- Resident and tenant data (names, phones, ID documents, rent and payment records) is
+  personal data: never in logs, fixtures, seeds or AI context. Use fake data in tests.
+- Auth, payments and rent logic changes need owner review, not only CI.
+- Every migration is backward compatible with the currently deployed web and mobile apps,
+  or ships behind a flag.
+- API changes that break the iOS, Android or web clients need a versioned endpoint.
+- Config comes from environment variables only (`DATABASE_URL`, see README). Never hard-code
+  a database URL or credential.
+- Current state (Dec 2026), gaps to close in separate PRs:
+  - Two workflows (ci-cd.yml and cloud-run-deploy.yml) both deploy to Cloud Run on every
+    push to main, so a merge goes live at once. No test, lint or secret-scan job runs in CI.
+    Until a gate exists, the merge approver's review is the only promotion gate.
+  - The service deploys with --allow-unauthenticated and has no auth yet (see README).
+    Do not store real resident data until auth ships.
+  - Section 2 of the company context above names Dhanush21/coliv-Manager-Backend (Node) as
+    the CoLivManager backend. Confirm with the owner which service is live before changing
+    deploy settings here.
