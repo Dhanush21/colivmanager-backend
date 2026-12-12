@@ -1,8 +1,9 @@
 name: Deploy to Cloud Run
 
+# Manual only: this backend has no live users yet, so merges to main
+# no longer deploy it. Run it from the Actions tab when it is needed.
 on:
-  push:
-    branches: [ "main" ]
+  workflow_dispatch:
 
 env:
   IMAGE_NAME: colivmanager-backend
